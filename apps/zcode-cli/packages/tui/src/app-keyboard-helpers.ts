@@ -58,6 +58,29 @@ export function completeModeCommand(
   return true;
 }
 
+export type TranscriptScrollUnit = "viewport" | "content";
+
+// The main transcript scrollbox is created unfocused, so PageUp/PageDown never
+// reach it. These steps match OpenTUI's own ScrollBox page and home/end keys.
+// Arrow keys stay with the composer.
+export function transcriptScrollForKey(
+  key: KeyEvent,
+): { delta: number; unit: TranscriptScrollUnit } | undefined {
+  if (key.ctrl || key.meta || key.shift || key.eventType === "release") return undefined;
+  switch (key.name) {
+    case "pageup":
+      return { delta: -1 / 2, unit: "viewport" };
+    case "pagedown":
+      return { delta: 1 / 2, unit: "viewport" };
+    case "home":
+      return { delta: -1, unit: "content" };
+    case "end":
+      return { delta: 1, unit: "content" };
+    default:
+      return undefined;
+  }
+}
+
 export function shouldHandleInputHistoryNavigation({
   draftValue,
   inputHistoryActive,

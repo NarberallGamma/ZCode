@@ -1,6 +1,6 @@
-import type { KeyEvent } from "@mbears/opentui-core";
+import type { KeyEvent, ScrollBoxRenderable } from "@mbears/opentui-core";
 import type { TuiWorkflowExpansionControls } from "./app-workflow-controller.js";
-import { useKeyboard } from "@mbears/opentui-react";
+import { useKeyboard, useRenderer } from "@mbears/opentui-react";
 import { useCallback, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { handleApprovalKey } from "./app-approval.js";
@@ -19,6 +19,7 @@ import {
   resolveCtrlCExitIntent,
   shouldClearPromptDraftOnCtrlC,
   shouldHandleInputHistoryNavigation,
+  transcriptScrollForKey,
   workflowExpansionActionFor,
 } from "./app-keyboard-helpers.js";
 import { handleSuggestionNavigationKey } from "./app-keyboard-suggestions.js";
@@ -130,6 +131,7 @@ export function useTuiKeyboardControls({
   toggleSidebar,
   toggleSidebarSection,
 }: UseTuiKeyboardControlsOptions): void {
+  const renderer = useRenderer();
   const ctrlCExitGuardRef = useRef<CtrlCExitGuard>(createCtrlCExitGuard());
   const sidebarShortcutRef = useRef<SidebarShortcutState>(createSidebarShortcutState());
 
@@ -162,6 +164,18 @@ export function useTuiKeyboardControls({
             !["up", "down", "left", "right", "pageup", "pagedown", "home", "end"].includes(key.name)
           ) {
             consumeKey(key);
+          }
+          return;
+        }
+
+        // Selection lists use PageUp/PageDown themselves. Approval does not.
+        const transcriptScroll = selection ? undefined : transcriptScrollForKey(key);
+        if (transcriptScroll) {
+          resetCtrlCExitGuard(ctrlCExitGuardRef.current);
+          consumeKey(key);
+          const transcript = renderer.root.findDescendantById("main-transcript");
+          if (isMainTranscript(transcript)) {
+            transcript.scrollBy(transcriptScroll.delta, transcriptScroll.unit);
           }
           return;
         }
@@ -412,9 +426,14 @@ export function useTuiKeyboardControls({
         switchMode,
         toggleSidebar,
         toggleSidebarSection,
+        renderer,
       ],
     ),
   );
+}
+
+function isMainTranscript(value: unknown): value is ScrollBoxRenderable {
+  return typeof value === "object" && value !== null && "scrollBy" in value;
 }
 
 function consumeKey(key: KeyEvent): void {
