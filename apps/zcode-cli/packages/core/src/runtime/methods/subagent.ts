@@ -400,6 +400,8 @@ export function createDefaultSubagentPort(
               startedInForeground,
             },
             mcp: childMcpAccess.config,
+            // 用户级钩子配置与父会话同一份。项目钩子由下方的 snapshot 注册。
+            hooks: this.config.hooks,
           },
           {
             agentTelemetry: this.agentTelemetry.port,
@@ -441,6 +443,11 @@ export function createDefaultSubagentPort(
             permissionService: this.permissionService,
             toolScheduler: deps.toolScheduler ?? defaultScheduler,
             executionPort: deps.executionPort,
+            // 子 runtime 自己建 runner，hook stdin 的 session_id 是子会话。
+            // 不传父 runner：它的事件写回父会话。admission 共用，activate 只生效一次，
+            // 信任绑在声明摘要上，不绑在会话上。
+            workspaceHookAdmission: deps.workspaceHookAdmission,
+            workspaceHookSnapshot: deps.workspaceHookSnapshot,
             fileSystemPort: deps.fileSystemPort,
             // Explore 子运行时会暴露 WebFetch，但之前没有继承主 runtime 的
             // HTTP client port，导致工具在真正发请求前抛出配置错误，而不是网络请求失败。

@@ -246,6 +246,9 @@ export const runPrompt = async (
     app = await createApp({
       modelSelectionMode: "cli-default",
       standaloneSessionControl: true,
+      // Desktop injects this on the protocol host. Without it the CLI hard-blocks
+      // project hooks even after `zcode hooks trust grant`.
+      workspaceHookTrustEnabled: true,
       browserControlPort: browserRuntime?.browserControlPort,
       env: appEnv,
       // headless 没有交互审批面，core 因此退到 deny broker，于是 CreateWorkflow 的
